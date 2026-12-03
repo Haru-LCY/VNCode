@@ -3,15 +3,19 @@ const { parseArgs } = require('node:util');
 const { text } = require('node:stream/consumers');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { inspectScene } = require('./inspect.cjs');
-const { listScenes, init, importAsset, writeScene } = require('./project.cjs');
+const { inspectScene, commandNames } = require('./inspect.cjs');
+const { listScenes, init, importAsset, writeScene, sceneFile } = require('./project.cjs');
+const { readDocument, writeDocument, indexAnimations } = require('./documents.cjs');
 const { validate } = require('./validate.cjs');
 const { terre } = require('./terre.cjs');
 
 const usage = [
   'Usage: vncode <command> [--project <directory>] [--json]',
   '  init <directory> [--name <title>]',
-  '  scene list | scene inspect <name> | scene write <name> --from <file|->',
+  '  scene list | scene commands | scene inspect <name> | scene read <name> | scene write <name> --from <file|->',
+  '  character read <name> | character write <name> --from <file|->',
+  '  animation read <name> | animation write <name> --from <file|-> | animation index',
+  '  flowchart read | flowchart write --from <file|->',
   '  asset import <background|figure|bgm|vocal|video|tex> <source> [--name <destination>]',
   '  validate | preview [--port <number>] | build web --out <directory>',
   '  terre list | terre describe <operationId> | terre call <operationId>',
@@ -19,6 +23,10 @@ const usage = [
   '  live list | live send <request> [--body <JSON>] | live wait <event>',
   '    [--server <Terre URL>] [--launch <dedicated-preview-id>]',
 ].join('\n');
+
+function readInput(file) {
+  return file === '-' ? text(process.stdin) : fs.readFile(file, 'utf8');
+}
 
 async function main() {
   const { positionals: args, values: v } = parseArgs({
@@ -51,9 +59,20 @@ async function main() {
     }
   } else if (group === 'scene' && action === 'list' && args.length === 2) {
     result = await listScenes(v.project);
+  } else if (group === 'scene' && action === 'commands' && args.length === 2) {
+    result = [...commandNames.values()];
+  } else if (group === 'scene' && action === 'read' && args.length === 3) {
+    result = await fs.readFile(path.join(v.project, sceneFile(name)), 'utf8');
+    if (!v.json) return process.stdout.write(result);
   } else if (group === 'scene' && action === 'write' && args.length === 3 && v.from) {
-    const script = v.from === '-' ? await text(process.stdin) : await fs.readFile(v.from, 'utf8');
+    const script = await readInput(v.from);
     result = await writeScene(v.project, name, script);
+  } else if (group === 'animation' && action === 'index' && args.length === 2) {
+    result = await indexAnimations(v.project);
+  } else if (['character', 'animation', 'flowchart'].includes(group) && args.length === (group === 'flowchart' ? 2 : 3)) {
+    if (action === 'read') result = await readDocument(v.project, group, name);
+    else if (action === 'write' && v.from) result = await writeDocument(v.project, group, name, await readInput(v.from));
+    else throw new Error(usage);
   } else if (group === 'asset' && action === 'import' && args.length === 4) {
     result = await importAsset(v.project, name, source, v.name);
   } else if (group === 'validate' && args.length === 1) {

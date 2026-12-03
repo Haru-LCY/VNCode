@@ -1,4 +1,6 @@
-# VNCode CLI 功能覆盖
+# VNCode CLI 验收记录
+
+完整功能索引和待补项维护在 [README](../README.md)。本页提供可复现的操作和实测范围。
 
 基线为 WebGAL Terre 4.6.7。在仓库根目录执行 `corepack yarn install --frozen-lockfile`，下文的 `vncode` 指 `./node_modules/.bin/vncode`。独立命令直接操作包含 `game/config.txt` 的本地工程，支持 `--json`。Terre 的默认工程库为 `~/.webgal_terre/games`，配置了其他数据目录时请使用实际目录。
 
@@ -12,7 +14,9 @@
 | 独立预览与静态 Web 导出 | `preview [--port 4315]`、`build web --out <目录>` | Chrome 分别在预览和独立导出的站点选择两条分支，均显示对应结局 |
 | 编辑器预览联动 | `live list/send/wait` | 已实测变换查询、跳转与舞台快照；草稿、片段、效果、关键帧定位等复用同一协议，仍需逐项回归 |
 | 项目配置、文件夹、重命名、回收站、素材上传、图标 | `terre list/describe/call` | 后端接口可发现并调用，已实测项目列表与配置查询 |
-| 动画、角色、流程图 | Terre 的 createNewAnimation、updateAnimationTable、createNewCharacter、getFlowchart、setFlowchart 等操作 | 后端接口已接入；角色与动画编辑器的图层、预设、关键帧往返验收待完成 |
+| 合成角色 | `character read/write <角色路径>` | Terre 角色编辑器模型加载双层角色、移动表情层并通过保存接口回写，CLI 读回图层顺序、偏移和预设 |
+| 动画关键帧、目录 | `animation read/write <名称>`、`animation index` | Terre 时间轴模型把关键帧从 320 ms 调整到 500 ms；CLI 读回，嵌套路径已进入引擎索引。另测 v1 与并发写入 |
+| 流程图 | `flowchart read/write` | CLI 写入两个节点与一条连线，通过 Terre 流程图接口修改布局，再用 CLI 读回位置与连线 |
 | 模板管理 | Terre 的 ManageTemplateController 操作 | 已实测 ZIP 导入、配置读取和删除测试模板；创建、应用、导出等接口已接入，模板编辑往返待验证 |
 | 桌面和 Android 导出、衍生引擎 | Terre 的 ejectGameAsExe、ejectGameAsAndroid、derivativeEngines 等操作 | 依赖对应发行模板和工具链，产物未验证 |
 
@@ -53,4 +57,14 @@ vncode live wait stage.snapshot.updated
 vncode live send preview.command.sync-scene --body '{"sceneName":"stay.txt","sentenceId":0}'
 ```
 
-下一批优先验收角色图层和表情预设、动画关键帧、流程图与模板，使用 CLI 写入、Terre 读取，接着在 Terre 保存后从 CLI 读回。
+### 原生文档编辑
+
+下列命令在工程目录中运行，也可传 `--project`。角色名相对于 `game/figure`，动画名相对于 `game/animation`，支持子目录。需要 `jq` 的示例在改动一个字段时保留其余内容。
+
+```sh
+vncode animation read enter-from-left-v2 --json | jq '.keyframes[-1].time = 500' | vncode animation write my-entrance --from -
+vncode animation read my-entrance
+vncode flowchart read
+```
+
+角色与动画的往返验收覆盖原生文档、编辑器序列化和 Terre 保存接口。动画实际播放曲线、角色视觉合成效果、流程图解锁和模板可视化样式仍需播放器验收。

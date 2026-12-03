@@ -8,7 +8,7 @@
 
 ## CLI coverage before harness integration
 
-The [CLI coverage table](CLI-COVERAGE.md) tracks the shipped commands and verification by feature. The first standalone milestone creates the two-ending Rain Stop example, validates references, previews it and exports a playable static site. Further acceptance work covers the editor's character, animation, flowchart and template workflows as well as platform-specific exports. Keep dsh integration after this coverage work.
+The [feature index](../README.md) maps WebGAL features to CLI commands. The [acceptance notes](CLI-COVERAGE.md) record the playable two-ending example and the character, animation and flowchart document round trips. Further work covers visual playback, template editing and platform-specific exports. Keep dsh integration after this coverage work.
 
 ## Next creative workflow
 

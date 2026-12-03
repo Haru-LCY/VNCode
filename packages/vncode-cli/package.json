@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "bin": { "vncode": "cli.cjs" },
-  "scripts": { "test": "node --test test.cjs workflow.test.cjs" },
+  "scripts": {
+    "pretest": "yarn workspace @webgal/editor-preview-protocol build",
+    "test": "node --test test.cjs workflow.test.cjs documents.test.cjs"
+  },
   "dependencies": {
     "@webgal/editor-preview-protocol": "1.0.0",
     "express": "^4.22.1",

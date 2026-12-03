@@ -104,4 +104,4 @@ async function listScenes(project) {
   return result.sort();
 }
 
-module.exports = { base, stat, init, safeName, sceneFile, listScenes, importAsset, writeScene, requireProject, publishDirectory };
+module.exports = { base, stat, init, safeName, sceneFile, listScenes, importAsset, writeScene, storeFile, requireProject, publishDirectory };

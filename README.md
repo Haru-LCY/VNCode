@@ -1,70 +1,155 @@
 # VNCode
 
-基于 WebGAL Terre 4.6.7 的 AI 原生视觉小说创作工具。图形编辑器与 CLI 操作同一个原生 WebGAL 工程。
+## WebGAL 功能 → CLI
 
-使用 Node.js 20+ 和 Yarn 1.22.22。在仓库根目录运行：
+覆盖基线为 WebGAL / Terre 4.6.7。下表以作者在编辑器和播放器中能完成的操作为单位。**实测**说明已验证的结果，**接口**说明命令能调用上游能力、效果待验收，**待补**保留尚未覆盖的功能。每增加一项能力，在同一行更新命令与验收结果。
+
+| WebGAL 功能 | CLI（下列命令均以 `vncode` 开头） | 当前覆盖 |
+| --- | --- | --- |
+| 新建原生工程、默认模板、独立存档标识 | `init <目录> --name <标题>` | 实测，Terre 可打开 |
+| 列出工程、读取配置 | `terre call ManageGameController_getGameList` / `terre call ManageGameController_getGameConfig` | 实测 |
+| 设置名称、简介、包名、Steam AppID、标识、默认语言、启动图、标题图与音乐、Live2D 内存 | `terre call ManageGameController_setGameConfig` | 接口，共用原生配置 |
+| 启用鉴赏、流程图、继续游戏、紧急回避，设置未解锁节点显示方式 | 同上，修改 `game/config.txt` | 接口，各选项待试玩 |
+| 浏览、读取和替换完整剧本，创建场景与分支 | `scene list` / `scene read <场景>` / `scene write <场景> --from <文件或 ->` | 实测，含双结局 |
+| 定位对白、背景、立绘及多行跨度 | `scene inspect <场景> --json` | 实测，行号从 1 开始 |
+| 编排对白、演出、变量、跳转等引擎指令 | `scene commands` 查名称，`scene write` 提交原生剧本 | 37 个解析器命令见下表；逐指令播放待验收 |
+| 引用校验，定位缺失文件和分支标签 | `validate --json` | 实测；动态路径列入 `skipped` |
+| 导入背景、立绘、音乐、语音、视频、纹理 | `asset import <分类> <文件> [--name <目标>]` | 实测背景和子目录，其余分类共用导入器 |
+| 浏览、复制、重命名、删除和回收文件，创建目录，上传，获取图片尺寸 | `terre call` 加下方素材操作 ID | 接口 |
+| 创建和编辑角色，调整画布、叠层顺序、图层位置/缩放/旋转、组合表情 | `character read <角色>` / `character write <角色> --from <文件或 ->` | 原生 `figure.json` 整份读写；CLI 与编辑器文档模型往返 |
+| 制作动画，管理关键帧、属性轨道、时间、缓动 | `animation read <名称>` / `animation write <名称> --from <文件或 ->` | v1/v2 文档读写；v2 与编辑器文档模型往返 |
+| 注册动画、重建嵌套动画目录索引 | `animation index`；`animation write` 自动执行 | 生成引擎读取的 `animationTable.json` |
+| 编排主线和角色流程图，保存节点位置、场景和连线 | `flowchart read` / `flowchart write --from <文件或 ->` | 实测 CLI 与 Terre 接口双向保存布局和连线；解锁效果待试玩 |
+| 建立、应用、导入、导出 UI 模板和读取样式 | `terre call` 加下方模板操作 ID | ZIP 导入、配置读取和删除实测；可视样式往返待补 |
+| 本地播放并导出静态网页 | `preview [--port <端口>]` / `build web --out <空目录>` | 两个结局在预览和导出版均实测 |
+| 跳至指定语句、播放草稿或片段，重载模板，定位动画，调整变换 | `live send <协议名> --body '<JSON>'` | 跳转、变换查询实测；各消息验收见下表 |
+| 读取舞台状态和快进超时、预览就绪等事件 | `live wait <事件名>` | 跳转后收到舞台快照 |
+| 查询衍生引擎、使用自定义引擎工程、图标和桌面 / Android 导出 | `terre call` 加下方工程操作 ID | 接口，平台产物及自定义引擎待验收 |
+| 管理用户数据目录、迁移旧版本数据 | `terre call` 加下方用户数据操作 ID | 接口 |
+| 编辑器偏好（布局、主题、语言、字体、换行）、LSP 诊断/补全、查找替换、局部编辑与撤销 | 暂无对应的专用命令 | 待补 |
+| 播放器内交互：选择分支、快进、回想、重播、存读档、鉴赏解锁与自动试玩断言 | `preview` 可供人试玩；CLI 自动驾驶与断言待补 | 双结局已用外部浏览器自动化验收 |
+| 角色组件与预设引用、动画属性、条件变量、模板布局的专项校验 | `validate` 待扩展 | 待补 |
+
+### 使用方式
+
+在仓库根目录使用 Node.js 20+ 和 Yarn 1.22.22。下方索引及示例中的 `vncode` 指工作区可执行文件。工程命令默认使用当前目录，可传 `--project <目录>`；`--from -` 从标准输入读取。JSON 文档写入采用完整替换，修改已有角色或动画时可先读出、编辑并传回，以保留其他字段。
 
 ```sh
 corepack yarn install --frozen-lockfile
-corepack yarn dev
+cli=./node_modules/.bin/vncode
+"$cli" init ./my-game --name 我的游戏
+"$cli" scene inspect start --project ./my-game --json
+"$cli" preview --project ./my-game
 ```
 
-在编辑器里新建项目后，将下面的路径换成含有 `game/` 的工程目录。命令也支持 `chapter/intro.txt` 这样的场景名。
+Terre 接口命令需要运行中的后端，可传 `--server <URL>`。先用 `terre describe <ID>` 查看路径参数和请求体，再用 `terre call <ID>` 调用。预览协议还需要已连接的播放器；初次从源码使用请先运行 `corepack yarn workspace @webgal/editor-preview-protocol build`。命令回执表示宿主收到请求，`stage.snapshot.updated` 可确认实际播放位置。
 
-```sh
-./node_modules/.bin/vncode scene inspect start --project /path/to/project --json
-```
+[双结局示例和复现步骤](docs/CLI-COVERAGE.md) · [架构](docs/ARCHITECTURE.md) · [路线图](docs/ROADMAP.md) · [WebGAL Terre 上游](https://github.com/OpenWebGAL/WebGAL_Terre) · [MPL-2.0 许可证](LICENSE)
 
-输出按源码顺序列出对白、背景与角色指令。行号从 1 开始。对白的 `speaker: null` 表示这行没有显式指定说话人；背景和立绘指令保留原始参数，空目标表示清除。结果描述脚本中的指令，实际播放的分支取决于游戏状态。
+<details>
+<summary>原生剧本指令（37 项）</summary>
 
-[CLI 功能覆盖与双结局示例](docs/CLI-COVERAGE.md) · [架构](docs/ARCHITECTURE.md) · [路线图](docs/ROADMAP.md)
+使用 `scene write <场景> --from <文件>` 写入。此列表来自固定版本解析器，指令枚举与实际播放验收分别记录。
 
-## 上游 WebGAL Terre
+| 功能 | 剧本指令 |
+| --- | --- |
+| 对白、旁白、全屏文字、文本框和电影模式 | `say`、`intro`、`setTextbox`、`filmMode` |
+| 背景、立绘、差分、合成角色、小头像 | `changeBg`、`changeFigure`、`changeFigureDiff`、`character`、`miniAvatar` |
+| 场景切换、调用与返回、分支、标签、游戏结束 | `changeScene`、`callScene`、`return`、`choose`、`label`、`jumpLabel`、`chooseLabel`、`end` |
+| 条件、变量、变量显示、玩家输入 | `if`、`setVar`、`showVars`、`getUserInput` |
+| 音乐、音效、视频、鉴赏解锁 | `bgm`、`playEffect`、`playVideo`、`unlockCg`、`unlockBgm` |
+| 动画、变换、滤镜、过渡、等待 | `setAnimation`、`setTempAnimation`、`setComplexAnimation`、`setTransform`、`setFilter`、`setTransition`、`wait` |
+| Pixi 演出、样式与 Steam 调用 | `pixiInit`、`pixiPerform`、`applyStyle`、`callSteam` |
 
-![WebGAL Terre Slogan CN](https://github.com/OpenWebGAL/WebGAL_Terre/assets/30483415/69919753-9068-4465-8b11-a0de89b5a244)
+</details>
 
+<details>
+<summary>Terre 后端命令（55 项）</summary>
 
-<a href="https://www.producthunt.com/posts/webgal?utm_source=badge-featured&utm_medium=badge&utm_souce=badge-webgal" target="_blank"><img src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=443280&theme=light" alt="WebGAL - Galgame&#0032;Editing&#0046;&#0032;Redefined | Product Hunt" style="width: 250px; height: 54px;" width="250" height="54" /></a>
+用 `terre describe <ID>` 查询具体参数；将工程名称等路径参数传给 `--params`，数据传给 `--body`，上传使用 `--upload`。已实测的操作见主表，其余为接口接入。
 
-### [English](README_EN.md) | [日本語](README_JP.md)
+| 功能 | CLI |
+| --- | --- |
+| 服务测试 | `terre call AppController_apiTest` |
+| 查询操作系统 | `terre call AppController_getOsInfo` |
+| 查看数据目录状态 | `terre call UserDataController_getStatus` |
+| 迁移旧目录 | `terre call UserDataController_migrateLegacy` |
+| 迁移到指定位置 | `terre call UserDataController_setPath` |
+| 恢复默认位置 | `terre call UserDataController_resetPath` |
+| 打开目录 | `terre call UserDataController_open` |
+| 浏览素材 | `terre call AssetsController_readAssets` |
+| 打开素材目录 | `terre call AssetsController_openDict` |
+| 新建文件 | `terre call AssetsController_createNewFile` |
+| 新建目录 | `terre call AssetsController_createNewFolder` |
+| 上传素材 | `terre call AssetsController_upload` |
+| 删除文件或目录 | `terre call AssetsController_deleteFileOrDir` |
+| 重命名 | `terre call AssetsController_rename` |
+| 移至回收站 | `terre call AssetsController_trashFileOrDir` |
+| 保存文本 | `terre call AssetsController_editTextFile` |
+| 读取图片尺寸 | `terre call AssetsController_getImageDimensions` |
+| 复制并自动编号 | `terre call AssetsController_copyFileWithIncrement` |
+| 工程列表 | `terre call ManageGameController_getGameList` |
+| 新建工程 | `terre call ManageGameController_createGame` |
+| 打开工程目录 | `terre call ManageGameController_openGameDict` |
+| 列出衍生引擎 | `terre call ManageGameController_getDerivativeEngines` |
+| 打开素材目录 | `terre call ManageGameController_openGameAssetsDict` |
+| 导出网页 | `terre call ManageGameController_ejectGameAsWeb` |
+| 导出桌面可执行文件 | `terre call ManageGameController_ejectGameAsExe` |
+| 导出 Android 工程 | `terre call ManageGameController_ejectGameAsAndroid` |
+| 浏览工程素材 | `terre call ManageGameController_readGameAssets` |
+| 修改文件名 | `terre call ManageGameController_editFileName` |
+| 删除文件 | `terre call ManageGameController_deleteFile` |
+| 新建场景 | `terre call ManageGameController_createNewScene` |
+| 新建动画 | `terre call ManageGameController_createNewAnimation` |
+| 新建角色 | `terre call ManageGameController_createNewCharacter` |
+| 保存场景 | `terre call ManageGameController_editScene` |
+| 保存文本 | `terre call ManageGameController_editTextFile` |
+| 重建动画索引 | `terre call ManageGameController_updateAnimationTable` |
+| 读取工程配置 | `terre call ManageGameController_getGameConfig` |
+| 保存工程配置 | `terre call ManageGameController_setGameConfig` |
+| 上传文件 | `terre call ManageGameController_uploadFiles` |
+| 创建目录 | `terre call ManageGameController_mkDir` |
+| 删除工程路径 | `terre call ManageGameController_delete` |
+| 重命名工程路径 | `terre call ManageGameController_rename` |
+| 移至回收站 | `terre call ManageGameController_trash` |
+| 读取图标 | `terre call ManageGameController_getIcons` |
+| 读取流程图 | `terre call ManageGameController_getFlowchart` |
+| 保存流程图 | `terre call ManageGameController_setFlowchart` |
+| 列出模板 | `terre call ManageTemplateController_getTemplateList` |
+| 创建模板 | `terre call ManageTemplateController_createTemplate` |
+| 读取配置 | `terre call ManageTemplateController_getTemplateConfig` |
+| 更新配置 | `terre call ManageTemplateController_updateTemplateConfig` |
+| 删除模板 | `terre call ManageTemplateController_deleteTemplate` |
+| 移至回收站 | `terre call ManageTemplateController_trashTemplate` |
+| 应用到游戏 | `terre call ManageTemplateController_applyTemplateToGame` |
+| 查询指定类的样式 | `terre call ManageTemplateController_getStyleByClassName` |
+| 导出 ZIP | `terre call ManageTemplateController_outputTemplate` |
+| 导入 ZIP | `terre call ManageTemplateController_importTemplate` |
 
-## 这是 WebGAL 可视化编辑器项目。如果你想要查看 WebGAL 的源代码，请前往 [WebGAL代码仓库](https://github.com/OpenWebGAL/WebGAL)
+</details>
 
-# WebGAL_Terre
+<details>
+<summary>实时预览协议（9 条命令、3 个查询、6 种事件）</summary>
 
-**重新定义Galgame的制作方式**
+| 功能 | CLI |
+| --- | --- |
+| 同步场景与执行位置 | `live send preview.command.sync-scene` |
+| 运行场景草稿 | `live send preview.command.run-scene-content` |
+| 运行脚本片段 | `live send preview.command.run-snippet` |
+| 刷新模板 | `live send preview.command.reload-templates` |
+| 设置演出效果 | `live send preview.command.set-effect` |
+| 切换组件可见性 | `live send preview.command.set-component-visibility` |
+| 切换字体优化 | `live send preview.command.set-font-optimization` |
+| 设置文本阅读状态 | `live send preview.command.set-text-read-mode` |
+| 定位动画时间 | `live send preview.command.seek-animation` |
+| 查询参照框 | `live send preview.query.reference-box` |
+| 查询基础变换 | `live send preview.query.base-transform` |
+| 查询变换基准 | `live send preview.query.transform-baseline` |
+| 等候预览就绪 | `live wait preview.ready.updated` |
+| 等候版本更新 | `live wait preview.version.updated` |
+| 等候模板更新 | `live wait preview.template.updated` |
+| 等候游戏信息更新 | `live wait preview.game-info.updated` |
+| 接收舞台快照 | `live wait stage.snapshot.updated` |
+| 接收快进超时 | `live wait preview.event.fast-preview-timeout` |
 
-以最快捷的方式创建属于你自己的 Galgame，并支持导出为网页和 Windows 可执行文件。
-
-方便地上传、管理和预览你的游戏素材。
-
-多标签页的编辑器，可以让你快速在多个剧本间切换。
-
-## 立即体验
-
-##### 下载链接
-
-https://github.com/OpenWebGAL/WebGAL_Terre/releases
-
-## 使用说明
-
-https://docs.openwebgal.com/
-
-## 参与贡献
-
-[WebGAL Terre 贡献指南](https://docs.openwebgal.com/developers/terre.html)
-
-### 赞助
-
-WebGAL 是一款开源软件，因此你可以免费在 MPL-2.0 开源协议的范畴下使用本软件，并可用于商业使用。
-
-但即便如此，你的赞助也可以给予开发者前进的动力，让这个项目变得更好。
-
-[赞助本项目](https://docs.openwebgal.com/sponsor/)
-
-
-# Sponsors
-
-<a href="https://openwebgal.com/">
-<img alt="Sponsor" src="https://raw.githubusercontent.com/OpenWebGAL/static/main/sponsors.png">
-</a>
+</details>
