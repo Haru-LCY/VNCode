@@ -17,7 +17,7 @@ corepack yarn dev
 
 输出按源码顺序列出对白、背景与角色指令。行号从 1 开始。对白的 `speaker: null` 表示这行没有显式指定说话人；背景和立绘指令保留原始参数，空目标表示清除。结果描述脚本中的指令，实际播放的分支取决于游戏状态。
 
-[架构](docs/ARCHITECTURE.md) · [路线图](docs/ROADMAP.md)
+[CLI 功能覆盖与双结局示例](docs/CLI-COVERAGE.md) · [架构](docs/ARCHITECTURE.md) · [路线图](docs/ROADMAP.md)
 
 ## 上游 WebGAL Terre
 

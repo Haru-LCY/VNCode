@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "bin": { "vncode": "cli.cjs" },
-  "scripts": { "test": "node --test test.cjs" },
-  "dependencies": { "webgal-parser": "4.6.7" }
+  "scripts": { "test": "node --test test.cjs workflow.test.cjs" },
+  "dependencies": {
+    "@webgal/editor-preview-protocol": "1.0.0",
+    "express": "^4.22.1",
+    "webgal-parser": "4.6.7",
+    "ws": "~8.18.3"
+  }
 }

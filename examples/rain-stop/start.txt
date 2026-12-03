@@ -1,0 +1,4 @@
+changeBg:rain-stop.webp -next;
+changeFigure:stand.webp -left -next;
+遥:末班车还有三分钟。你要留下来吗？;
+choose:留下等雨停:stay.txt|赶上末班车:leave.txt;
