@@ -8,7 +8,7 @@
 
 ## CLI coverage before harness integration
 
-The [feature index](../README.md) maps WebGAL features to CLI commands. The [acceptance notes](CLI-COVERAGE.md) record the playable two-ending example and the character, animation and flowchart document round trips. Further work covers visual playback, template editing and platform-specific exports. Keep dsh integration after this coverage work.
+The [feature index](../README.md) maps WebGAL 4.6.7 to CLI commands. The [acceptance notes](CLI-COVERAGE.md) cover two scripted endings, quick save/load, a gallery unlock, flowchart navigation, template styling, editor preferences, language services, custom runtimes and native export formats. Expand player assertions for visual effects and run desktop and mobile artifacts on their target systems. Keep dsh integration after CLI coverage work.
 
 ## Next creative workflow
 

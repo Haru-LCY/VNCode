@@ -86,8 +86,19 @@ async function importAsset(project, category, source, name) {
   return storeFile(project, dest, file => fs.copyFile(source, file), false);
 }
 
-async function writeScene(project, scene, source) {
-  return storeFile(project, sceneFile(scene), file => fs.writeFile(file, source), true);
+async function writeScene(project, scene, source, expected) {
+  const file = sceneFile(scene);
+  const root = await fs.realpath(project);
+  const release = await require('proper-lockfile').lock(root, {
+    lockfilePath: path.join(root, '.vncode-scene-write.lock'),
+    retries: { retries: 20, minTimeout: 10, maxTimeout: 100, randomize: true },
+  });
+  try {
+    if (expected !== undefined && expected !== await fs.readFile(path.join(root, file), 'utf8')) {
+      throw new Error('Scene has changed since this edit');
+    }
+    return await storeFile(root, file, temp => fs.writeFile(temp, source), true);
+  } finally { await release(); }
 }
 
 async function listScenes(project) {

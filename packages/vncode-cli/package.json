@@ -2,14 +2,21 @@
   "name": "vncode-cli",
   "version": "0.1.0",
   "private": true,
-  "bin": { "vncode": "cli.cjs" },
+  "bin": {
+    "vncode": "cli.cjs"
+  },
   "scripts": {
     "pretest": "yarn workspace @webgal/editor-preview-protocol build",
-    "test": "node --test test.cjs workflow.test.cjs documents.test.cjs"
+    "test": "node --test test.cjs workflow.test.cjs documents.test.cjs authoring.test.cjs"
   },
   "dependencies": {
     "@webgal/editor-preview-protocol": "1.0.0",
+    "angular-expressions": "^1.4.3",
     "express": "^4.22.1",
+    "playwright-core": "1.65.2",
+    "postcss": "^8.4.0",
+    "postcss-scss": "^4.0.9",
+    "proper-lockfile": "4.1.2",
     "webgal-parser": "4.6.7",
     "ws": "~8.18.3"
   }

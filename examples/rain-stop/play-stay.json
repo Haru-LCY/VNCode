@@ -1,0 +1,5 @@
+[
+  {"action":"start"},
+  {"action":"choose","text":"留下等雨停","advance":12},
+  {"action":"dialogue","text":"那就再等一会。"}
+]

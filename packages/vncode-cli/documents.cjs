@@ -58,8 +58,8 @@ function assertDocument(kind, value) {
     throw new Error('Expected a WebGAL character document with a components array');
   }
   if (kind === 'animation') {
-    if (Array.isArray(value) || (value && [undefined, 2].includes(value.version) && Array.isArray(value.keyframes))) return;
-    throw new Error('Expected a v1 animation array or a v2 keyframes document');
+    if (Array.isArray(value) || (value && [undefined, 1, 2].includes(value.version) && Array.isArray(value.keyframes))) return;
+    throw new Error('Expected a v1 animation array or a v1/v2 keyframes document');
   }
   if (!Array.isArray(value?.flowcharts) || value.flowcharts.some(chart =>
     !Array.isArray(chart?.nodes) || !Array.isArray(chart.edges))) {

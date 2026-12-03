@@ -2,33 +2,36 @@
 
 ## WebGAL 功能 → CLI
 
-覆盖基线为 WebGAL / Terre 4.6.7。下表以作者在编辑器和播放器中能完成的操作为单位。**实测**说明已验证的结果，**接口**说明命令能调用上游能力、效果待验收，**待补**保留尚未覆盖的功能。每增加一项能力，在同一行更新命令与验收结果。
+覆盖基线为 WebGAL / Terre 4.6.7。下表记录作者能从命令行完成的操作和实际验收范围。仓库测试会对照上游注册表检查 37 条剧本指令、55 个 Terre API 操作和 18 种预览消息在 README 中都有对应入口。
 
 | WebGAL 功能 | CLI（下列命令均以 `vncode` 开头） | 当前覆盖 |
 | --- | --- | --- |
 | 新建原生工程、默认模板、独立存档标识 | `init <目录> --name <标题>` | 实测，Terre 可打开 |
 | 列出工程、读取配置 | `terre call ManageGameController_getGameList` / `terre call ManageGameController_getGameConfig` | 实测 |
-| 设置名称、简介、包名、Steam AppID、标识、默认语言、启动图、标题图与音乐、Live2D 内存 | `terre call ManageGameController_setGameConfig` | 接口，共用原生配置 |
-| 启用鉴赏、流程图、继续游戏、紧急回避，设置未解锁节点显示方式 | 同上，修改 `game/config.txt` | 接口，各选项待试玩 |
+| 设置名称、简介、包名、Steam AppID、标识、默认语言、启动图、标题图与音乐、Live2D 内存 | `config read` / `config write --from <config.txt>`，或 `terre call ManageGameController_setGameConfig` | 本地原样读写原生配置，保留未知字段须先读后改 |
+| 启用鉴赏、流程图、继续游戏、紧急回避，设置未解锁节点显示方式 | 同上，修改 `game/config.txt` | 各选项可配置，具体游戏行为可通过 `play run` 验收 |
 | 浏览、读取和替换完整剧本，创建场景与分支 | `scene list` / `scene read <场景>` / `scene write <场景> --from <文件或 ->` | 实测，含双结局 |
 | 定位对白、背景、立绘及多行跨度 | `scene inspect <场景> --json` | 实测，行号从 1 开始 |
-| 编排对白、演出、变量、跳转等引擎指令 | `scene commands` 查名称，`scene write` 提交原生剧本 | 37 个解析器命令见下表；逐指令播放待验收 |
+| 编排对白、演出、变量、跳转等引擎指令 | `scene commands` / `scene insert <场景> --line <行> --from <JSON>` / `scene parse <场景>` | 37 条指令均已从 JSON 插入并经原生解析器读回；双结局用例覆盖部分播放效果 |
+| 跨场景搜索、局部替换、撤销插入或替换 | `scene search <原文>` / `scene replace <场景> --find <原文> --with <新文>` / `scene undo <场景> --from <回执>` | 实测重复匹配、保留换行、拒绝撤销后续已改的文本 |
 | 引用校验，定位缺失文件和分支标签 | `validate --json` | 实测；动态路径列入 `skipped` |
 | 导入背景、立绘、音乐、语音、视频、纹理 | `asset import <分类> <文件> [--name <目标>]` | 实测背景和子目录，其余分类共用导入器 |
 | 浏览、复制、重命名、删除和回收文件，创建目录，上传，获取图片尺寸 | `terre call` 加下方素材操作 ID | 接口 |
 | 创建和编辑角色，调整画布、叠层顺序、图层位置/缩放/旋转、组合表情 | `character read <角色>` / `character write <角色> --from <文件或 ->` | 原生 `figure.json` 整份读写；CLI 与编辑器文档模型往返 |
 | 制作动画，管理关键帧、属性轨道、时间、缓动 | `animation read <名称>` / `animation write <名称> --from <文件或 ->` | v1/v2 文档读写；v2 与编辑器文档模型往返 |
 | 注册动画、重建嵌套动画目录索引 | `animation index`；`animation write` 自动执行 | 生成引擎读取的 `animationTable.json` |
-| 编排主线和角色流程图，保存节点位置、场景和连线 | `flowchart read` / `flowchart write --from <文件或 ->` | 实测 CLI 与 Terre 接口双向保存布局和连线；解锁效果待试玩 |
-| 建立、应用、导入、导出 UI 模板和读取样式 | `terre call` 加下方模板操作 ID | ZIP 导入、配置读取和删除实测；可视样式往返待补 |
-| 本地播放并导出静态网页 | `preview [--port <端口>]` / `build web --out <空目录>` | 两个结局在预览和导出版均实测 |
+| 编排主线和角色流程图，保存节点位置、场景和连线 | `flowchart read` / `flowchart write --from <文件或 ->` | CLI 与 Terre 双向保存布局和连线；实测经过两个节点后打开流程图，点选起点，恢复至起点对白。测试用的按钮启用条件见验收记录 |
+| 建立、应用、导入、导出模板，修改游戏内 UI 样式 | `terre call` 加下方模板操作 ID；`template list` / `template read <路径>` / `template write <路径> --from <文件>` | ZIP 导入、配置读取和删除实测；修改选项按钮的 SCSS 后，在 Chrome 中断言实际颜色 |
+| 本地播放、导出静态网页、自带播放器的衍生工程 | `preview [--port <端口>]` / `build web --out <空目录>` | 标准双结局工程实测；对带独立入口的站点重新构建并在浏览器跑通分支和快存快读 |
 | 跳至指定语句、播放草稿或片段，重载模板，定位动画，调整变换 | `live send <协议名> --body '<JSON>'` | 跳转、变换查询实测；各消息验收见下表 |
 | 读取舞台状态和快进超时、预览就绪等事件 | `live wait <事件名>` | 跳转后收到舞台快照 |
-| 查询衍生引擎、使用自定义引擎工程、图标和桌面 / Android 导出 | `terre call` 加下方工程操作 ID | 接口，平台产物及自定义引擎待验收 |
+| 查询衍生引擎、创建衍生工程、读取图标 | `terre call` 加下方工程操作 ID | Terre 接口 |
+| 导出桌面应用、Android Gradle 工程 | `build desktop <Terre工程名>` / `build android <Terre工程名>` | macOS 发行版实测，检查 .app 的游戏包和 Android 工程内的游戏配置及清单。Windows、APK 构建与设备试玩待验收 |
 | 管理用户数据目录、迁移旧版本数据 | `terre call` 加下方用户数据操作 ID | 接口 |
-| 编辑器偏好（布局、主题、语言、字体、换行）、LSP 诊断/补全、查找替换、局部编辑与撤销 | 暂无对应的专用命令 | 待补 |
-| 播放器内交互：选择分支、快进、回想、重播、存读档、鉴赏解锁与自动试玩断言 | `preview` 可供人试玩；CLI 自动驾驶与断言待补 | 双结局已用外部浏览器自动化验收 |
-| 角色组件与预设引用、动画属性、条件变量、模板布局的专项校验 | `validate` 待扩展 | 待补 |
+| 编辑器偏好、面板、布局及编辑器交互 | `editor run --from <步骤.json> [--profile <目录>]` | 主题与换行偏好经真实 Terre 重载读回；可输出可访问性树、点击、输入、拖动、截图 |
+| WebGAL 语言服务的脚本诊断、光标处补全 | `lsp diagnose <场景>` / `lsp complete <场景> --line <行> --column <列>` | 真实 Terre 报告错误参数类型，并从工程中补全背景素材名 |
+| 播放器内交互、分支、快进、回想、重播、存读档、鉴赏与断言 | `play run --from <步骤.json>` | 真实 Chrome 选择两个结局并断言对白、快存后推进再快读、返回标题打开鉴赏并找到刚解锁的 CG；其余界面操作可按控件驱动 |
+| 角色组件和预设、动画引用和帧时间、分支条件、模板样式与渲染 | `validate` / `play run` 的 `dialogue`、`style`、`screenshot` | 静态检查贴图、预设与组件名、动画索引、帧时间、静态 `-when` 和样式语法；渲染效果可编写试玩断言 |
 
 ### 使用方式
 
@@ -49,7 +52,7 @@ Terre 接口命令需要运行中的后端，可传 `--server <URL>`。先用 `t
 <details>
 <summary>原生剧本指令（37 项）</summary>
 
-使用 `scene write <场景> --from <文件>` 写入。此列表来自固定版本解析器，指令枚举与实际播放验收分别记录。
+使用 `scene insert <场景> --from <JSON>` 批量插入以下指令，或用 `scene write <场景> --from <文件>` 提交原生脚本。使用 `scene parse <场景>` 查看指令、内容、解析后的参数和源文件行号。
 
 | 功能 | 剧本指令 |
 | --- | --- |

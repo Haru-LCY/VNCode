@@ -8,11 +8,9 @@ const runtime = path.join(path.dirname(require.resolve('webgal-engine/package.js
   paths: [path.resolve(__dirname, '../terre2')],
 })), 'dist');
 
-async function standardProject(project) {
+async function hasCustomEngine(project) {
   await requireProject(project);
-  if (await stat(path.join(project, 'index.html'))) {
-    throw new Error('This command supports standard Terre projects; custom engine projects require Terre export.');
-  }
+  return Boolean((await stat(path.join(project, 'index.html')))?.isFile());
 }
 
 async function manifest(project) {
@@ -24,10 +22,11 @@ async function manifest(project) {
   return data;
 }
 
-async function preview(project, port) {
-  await standardProject(project);
+async function startPreview(project, port) {
+  const custom = await hasCustomEngine(project);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port');
   const app = express();
+  if (custom) app.use(express.static(project, { fallthrough: false }));
   app.get('/manifest.json', async (_req, res, next) => {
     try { res.json(await manifest(project)); } catch (err) { next(err); }
   });
@@ -37,26 +36,32 @@ async function preview(project, port) {
   app.use(express.static(runtime));
   return new Promise((resolve, reject) => {
     const server = app.listen(port, '127.0.0.1', () => {
-      resolve({ url: 'http://127.0.0.1:' + server.address().port + '/' });
+      resolve({ server, url: 'http://127.0.0.1:' + server.address().port + '/' });
     });
     server.once('error', reject);
   });
 }
 
 async function build(project, destination) {
-  await standardProject(project);
+  const custom = await hasCustomEngine(project);
   const target = path.resolve(destination);
   // Resolve through existing ancestors before creating a nested output directory.
   let ancestor = target;
   while (!(await stat(ancestor))) ancestor = path.dirname(ancestor);
   const realTarget = path.resolve(await fs.realpath(ancestor), path.relative(ancestor, target));
-  for (const directory of ['game', 'icons', 'lib']) {
+  for (const directory of custom ? ['.'] : ['game', 'icons', 'lib']) {
     const source = path.join(project, directory);
     if (!(await stat(source))) continue;
     const root = await fs.realpath(source);
     if (realTarget === root || realTarget.startsWith(root + path.sep)) throw new Error('Export outside ' + directory);
   }
   await publishDirectory(target, async stage => {
+    if (custom) {
+      // A derived engine can ship its own manifest, runtime bundles and supporting files.
+      await fs.cp(project, stage, { recursive: true, dereference: true,
+        filter: file => file === project || !path.basename(file).startsWith('.') });
+      return;
+    }
     await fs.cp(runtime, stage, { recursive: true });
     await fs.cp(path.join(base, 'icons'), path.join(stage, 'icons'), { recursive: true });
     for (const [src, dest] of [['game', 'game'], ['icons/web', 'icons'], ['lib', 'lib']]) {
@@ -69,4 +74,8 @@ async function build(project, destination) {
   });
   return { directory: target, entry: path.join(target, 'index.html') };
 }
-module.exports = { preview, build };
+async function preview(project, port) {
+  const { url } = await startPreview(project, port);
+  return { url };
+}
+module.exports = { preview, startPreview, build };

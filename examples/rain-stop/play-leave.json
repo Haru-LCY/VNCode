@@ -1,0 +1,9 @@
+[
+  {"action":"start"},
+  {"action":"choose","text":"赶上末班车","advance":12},
+  {"action":"dialogue","text":"到了给我写信。"},
+  {"action":"click","text":"快速存档"},
+  {"action":"dialogue","text":"车窗映出","advance":4},
+  {"action":"click","text":"快速读档"},
+  {"action":"dialogue","text":"到了给我写信。"}
+]
