@@ -38,8 +38,10 @@ async function terre(action, id, options) {
   const init = { method: op.method.toUpperCase() };
   if (options.upload?.length) {
     const form = new FormData();
+    const field = op.id === 'ManageTemplateController_importTemplate' ? 'file' : 'files';
+    if (field === 'file' && options.upload.length !== 1) throw new Error('Expected one template ZIP');
     for (const [key, value] of Object.entries(body || {})) form.append(key, String(value));
-    for (const file of options.upload) form.append('files', new Blob([await fs.readFile(file)]), path.basename(file));
+    for (const file of options.upload) form.append(field, new Blob([await fs.readFile(file)]), path.basename(file));
     init.body = form;
   } else if (body !== undefined) {
     init.headers = { 'Content-Type': 'application/json' };

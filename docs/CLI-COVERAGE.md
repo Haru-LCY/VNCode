@@ -13,7 +13,7 @@
 | 编辑器预览联动 | `live list/send/wait` | 已实测变换查询、跳转与舞台快照；草稿、片段、效果、关键帧定位等复用同一协议，仍需逐项回归 |
 | 项目配置、文件夹、重命名、回收站、素材上传、图标 | `terre list/describe/call` | 后端接口可发现并调用，已实测项目列表与配置查询 |
 | 动画、角色、流程图 | Terre 的 createNewAnimation、updateAnimationTable、createNewCharacter、getFlowchart、setFlowchart 等操作 | 后端接口已接入；角色与动画编辑器的图层、预设、关键帧往返验收待完成 |
-| 模板管理 | Terre 的 ManageTemplateController 操作 | 创建、应用、导入导出等接口已接入；模板编辑往返待验证 |
+| 模板管理 | Terre 的 ManageTemplateController 操作 | 已实测 ZIP 导入、配置读取和删除测试模板；创建、应用、导出等接口已接入，模板编辑往返待验证 |
 | 桌面和 Android 导出、衍生引擎 | Terre 的 ejectGameAsExe、ejectGameAsAndroid、derivativeEngines 等操作 | 依赖对应发行模板和工具链，产物未验证 |
 
 ### 从零制作《雨停之前》
