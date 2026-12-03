@@ -1,0 +1,8 @@
+{
+  "name": "vncode-cli",
+  "version": "0.1.0",
+  "private": true,
+  "bin": { "vncode": "cli.cjs" },
+  "scripts": { "test": "node --test test.cjs" },
+  "dependencies": { "webgal-parser": "4.6.7" }
+}

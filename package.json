@@ -18,6 +18,7 @@
       "packages/dev-server",
       "packages/editor-preview-protocol",
       "packages/terre2",
+      "packages/vncode-cli",
       "packages/origine2"
     ],
     "nohoist": [

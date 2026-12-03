@@ -1,3 +1,26 @@
+# VNCode
+
+基于 WebGAL Terre 4.6.7 的 AI 原生视觉小说创作工具。图形编辑器与 CLI 操作同一个原生 WebGAL 工程。
+
+使用 Node.js 20+ 和 Yarn 1.22.22。在仓库根目录运行：
+
+```sh
+corepack yarn install --frozen-lockfile
+corepack yarn dev
+```
+
+在编辑器里新建项目后，将下面的路径换成含有 `game/` 的工程目录。命令也支持 `chapter/intro.txt` 这样的场景名。
+
+```sh
+./node_modules/.bin/vncode scene inspect start --project /path/to/project --json
+```
+
+输出按源码顺序列出对白、背景与角色指令。行号从 1 开始。对白的 `speaker: null` 表示这行没有显式指定说话人；背景和立绘指令保留原始参数，空目标表示清除。结果描述脚本中的指令，实际播放的分支取决于游戏状态。
+
+[架构](docs/ARCHITECTURE.md) · [路线图](docs/ROADMAP.md)
+
+## 上游 WebGAL Terre
+
 ![WebGAL Terre Slogan CN](https://github.com/OpenWebGAL/WebGAL_Terre/assets/30483415/69919753-9068-4465-8b11-a0de89b5a244)
 
 
